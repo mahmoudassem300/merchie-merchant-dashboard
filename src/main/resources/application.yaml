@@ -1,0 +1,54 @@
+spring:
+  application:
+    name: merchant-dashboard
+
+  # We manage all datasources/EMF manually (control plane + dynamic per-tenant
+  # data plane via Hibernate DATABASE multi-tenancy). Spring Boot's single-
+  # datasource autoconfig backs off because we declare the beans ourselves
+  # (ControlDataSourceConfig, JpaMultiTenancyConfig).
+
+  jpa:
+    open-in-view: false
+
+  # No single datasource to auto-migrate. Flyway runs programmatically: per
+  # tenant DB on first connect (TenantDataSourceProvider), and the control DB
+  # only in the dev profile (ControlSchemaInitializer).
+  flyway:
+    enabled: false
+
+# ── Control plane (admin-owned shared database) ───────────────────────
+# Holds merchant_accounts + tenant_datasources (+ session token tables).
+# This app reads it to authenticate and to resolve each tenant's database.
+control:
+  datasource:
+    url: ${CONTROL_DB_URL:jdbc:postgresql://localhost:5432/merchie_control}
+    username: ${CONTROL_DB_USER:postgres}
+    password: ${CONTROL_DB_PASS:postgres}
+
+# ── Application secrets / tokens ──────────────────────────────────────
+app:
+  # Symmetric key used to decrypt tenant_datasources.db_password_enc. When blank
+  # (local dev), the stored value is treated as plaintext. MUST be set in prod.
+  tenant:
+    secret: ${TENANT_DB_SECRET:}
+  jwt:
+    # HS256 signing secret (base64 or raw, >= 32 bytes). MUST be overridden in prod.
+    secret: ${JWT_SECRET:change-me-dev-only-change-me-dev-only-32b}
+    access-ttl-seconds: ${JWT_ACCESS_TTL:900}      # 15 min
+    refresh-ttl-seconds: ${JWT_REFRESH_TTL:1209600} # 14 days
+    issuer: merchie-merchant-dashboard
+
+# Base path for all generated controllers (matches the placeholder the spring
+# generator emits: `${openapi.merchant.base-path:/api/v1}`).
+openapi:
+  merchant:
+    base-path: /api/v1
+
+# ── File storage (local filesystem in dev; swap for object storage / CDN) ──
+# StorageService writes product images, media-library assets and the store logo
+# here, namespaced per tenant, and serves them via the static handler below.
+storage:
+  local:
+    base-dir: ${STORAGE_LOCAL_DIR:uploads}
+  public-base-url: ${STORAGE_PUBLIC_URL:http://localhost:8080/uploads}
+  public-path-pattern: /uploads/**

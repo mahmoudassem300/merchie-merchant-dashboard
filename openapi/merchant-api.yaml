@@ -1,0 +1,168 @@
+# Root OpenAPI document. Stitches feature files via $ref.
+# Generator entry point — point openapi-generator at this file.
+openapi: 3.0.3
+info:
+  title: Merchant API
+  description: SaaS E-Commerce Platform — Merchant Dashboard
+  version: 1.0.0
+  contact:
+    name: Platform Team
+servers:
+- url: http://localhost:8080/api/v1
+  description: Local development
+- url: https://api.yourplatform.com/api/v1
+  description: Production
+security:
+- BearerAuth: []
+tags:
+- name: Auth
+  description: Merchant authentication — login, refresh, logout, password reset
+- name: Merchant - Analytics
+  description: Merchant dashboard analytics
+- name: Merchant - Products
+  description: Product catalog management
+- name: Merchant - Collections
+  description: Collection and category management
+- name: Merchant - Orders
+  description: Order management and fulfillment
+- name: Merchant - Customers
+  description: Customer profile management
+- name: Merchant - Discounts
+  description: Discount code management
+- name: Merchant - Media
+  description: Media library and file uploads
+- name: Merchant - Settings
+  description: Store settings and configuration
+- name: Merchant - Builder
+  description: Page builder and theme management
+- name: Merchant - Inventory
+  description: Stock locations, per-variant levels, and the adjustment ledger
+paths:
+  /auth/merchant/login:
+    $ref: ./auth.yaml#/paths/~1auth~1merchant~1login
+  /auth/refresh:
+    $ref: ./auth.yaml#/paths/~1auth~1refresh
+  /auth/logout:
+    $ref: ./auth.yaml#/paths/~1auth~1logout
+  /auth/forgot-password:
+    $ref: ./auth.yaml#/paths/~1auth~1forgot-password
+  /auth/reset-password:
+    $ref: ./auth.yaml#/paths/~1auth~1reset-password
+  /auth/me:
+    $ref: ./auth.yaml#/paths/~1auth~1me
+  /merchant/analytics/overview:
+    $ref: ./merchant-analytics.yaml#/paths/~1merchant~1analytics~1overview
+  /merchant/analytics/revenue:
+    $ref: ./merchant-analytics.yaml#/paths/~1merchant~1analytics~1revenue
+  /merchant/analytics/top-products:
+    $ref: ./merchant-analytics.yaml#/paths/~1merchant~1analytics~1top-products
+  /merchant/analytics/recent-orders:
+    $ref: ./merchant-analytics.yaml#/paths/~1merchant~1analytics~1recent-orders
+  /merchant/products:
+    $ref: ./merchant-products.yaml#/paths/~1merchant~1products
+  /merchant/products/{id}:
+    $ref: ./merchant-products.yaml#/paths/~1merchant~1products~1{id}
+  /merchant/products/bulk:
+    $ref: ./merchant-products.yaml#/paths/~1merchant~1products~1bulk
+  /merchant/products/{id}/variants:
+    $ref: ./merchant-products.yaml#/paths/~1merchant~1products~1{id}~1variants
+  /merchant/products/{id}/variants/{variantId}:
+    $ref: ./merchant-products.yaml#/paths/~1merchant~1products~1{id}~1variants~1{variantId}
+  /merchant/products/{id}/images:
+    $ref: ./merchant-products.yaml#/paths/~1merchant~1products~1{id}~1images
+  /merchant/products/{id}/images/{imageId}:
+    $ref: ./merchant-products.yaml#/paths/~1merchant~1products~1{id}~1images~1{imageId}
+  /merchant/products/{id}/images/reorder:
+    $ref: ./merchant-products.yaml#/paths/~1merchant~1products~1{id}~1images~1reorder
+  /merchant/products/{id}/ai/description:
+    $ref: ./merchant-products.yaml#/paths/~1merchant~1products~1{id}~1ai~1description
+  /merchant/products/import:
+    $ref: ./merchant-products.yaml#/paths/~1merchant~1products~1import
+  /merchant/products/export:
+    $ref: ./merchant-products.yaml#/paths/~1merchant~1products~1export
+  /merchant/collections:
+    $ref: ./merchant-collections.yaml#/paths/~1merchant~1collections
+  /merchant/collections/{id}:
+    $ref: ./merchant-collections.yaml#/paths/~1merchant~1collections~1{id}
+  /merchant/collections/{id}/products:
+    $ref: ./merchant-collections.yaml#/paths/~1merchant~1collections~1{id}~1products
+  /merchant/collections/{id}/products/{productId}:
+    $ref: ./merchant-collections.yaml#/paths/~1merchant~1collections~1{id}~1products~1{productId}
+  /merchant/collections/{id}/products/reorder:
+    $ref: ./merchant-collections.yaml#/paths/~1merchant~1collections~1{id}~1products~1reorder
+  /merchant/orders:
+    $ref: ./merchant-orders.yaml#/paths/~1merchant~1orders
+  /merchant/orders/{id}:
+    $ref: ./merchant-orders.yaml#/paths/~1merchant~1orders~1{id}
+  /merchant/orders/{id}/fulfill:
+    $ref: ./merchant-orders.yaml#/paths/~1merchant~1orders~1{id}~1fulfill
+  /merchant/orders/{id}/refund:
+    $ref: ./merchant-orders.yaml#/paths/~1merchant~1orders~1{id}~1refund
+  /merchant/orders/{id}/cancel:
+    $ref: ./merchant-orders.yaml#/paths/~1merchant~1orders~1{id}~1cancel
+  /merchant/orders/{id}/notes:
+    $ref: ./merchant-orders.yaml#/paths/~1merchant~1orders~1{id}~1notes
+  /merchant/orders/{id}/resend-confirmation:
+    $ref: ./merchant-orders.yaml#/paths/~1merchant~1orders~1{id}~1resend-confirmation
+  /merchant/orders/export:
+    $ref: ./merchant-orders.yaml#/paths/~1merchant~1orders~1export
+  /merchant/customers:
+    $ref: ./merchant-customers.yaml#/paths/~1merchant~1customers
+  /merchant/customers/{id}:
+    $ref: ./merchant-customers.yaml#/paths/~1merchant~1customers~1{id}
+  /merchant/customers/{id}/orders:
+    $ref: ./merchant-customers.yaml#/paths/~1merchant~1customers~1{id}~1orders
+  /merchant/customers/export:
+    $ref: ./merchant-customers.yaml#/paths/~1merchant~1customers~1export
+  /merchant/discounts:
+    $ref: ./merchant-discounts.yaml#/paths/~1merchant~1discounts
+  /merchant/discounts/{id}:
+    $ref: ./merchant-discounts.yaml#/paths/~1merchant~1discounts~1{id}
+  /merchant/discounts/{id}/deactivate:
+    $ref: ./merchant-discounts.yaml#/paths/~1merchant~1discounts~1{id}~1deactivate
+  /merchant/discounts/generate:
+    $ref: ./merchant-discounts.yaml#/paths/~1merchant~1discounts~1generate
+  /merchant/media/upload:
+    $ref: ./merchant-media.yaml#/paths/~1merchant~1media~1upload
+  /merchant/media:
+    $ref: ./merchant-media.yaml#/paths/~1merchant~1media
+  /merchant/media/{id}:
+    $ref: ./merchant-media.yaml#/paths/~1merchant~1media~1{id}
+  /merchant/settings:
+    $ref: ./merchant-settings.yaml#/paths/~1merchant~1settings
+  /merchant/settings/general:
+    $ref: ./merchant-settings.yaml#/paths/~1merchant~1settings~1general
+  /merchant/settings/shipping:
+    $ref: ./merchant-settings.yaml#/paths/~1merchant~1settings~1shipping
+  /merchant/settings/tax:
+    $ref: ./merchant-settings.yaml#/paths/~1merchant~1settings~1tax
+  /merchant/settings/logo:
+    $ref: ./merchant-settings.yaml#/paths/~1merchant~1settings~1logo
+  /merchant/builder/pages:
+    $ref: ./merchant-builder.yaml#/paths/~1merchant~1builder~1pages
+  /merchant/builder/pages/{slug}:
+    $ref: ./merchant-builder.yaml#/paths/~1merchant~1builder~1pages~1{slug}
+  /merchant/theme:
+    $ref: ./merchant-builder.yaml#/paths/~1merchant~1theme
+  /merchant/pages:
+    $ref: ./merchant-builder.yaml#/paths/~1merchant~1pages
+  /merchant/pages/{id}:
+    $ref: ./merchant-builder.yaml#/paths/~1merchant~1pages~1{id}
+  /merchant/navigation:
+    $ref: ./merchant-builder.yaml#/paths/~1merchant~1navigation
+  /merchant/navigation/{handle}:
+    $ref: ./merchant-builder.yaml#/paths/~1merchant~1navigation~1{handle}
+  /merchant/inventory/locations:
+    $ref: ./merchant-inventory.yaml#/paths/~1merchant~1inventory~1locations
+  /merchant/inventory/locations/{id}:
+    $ref: ./merchant-inventory.yaml#/paths/~1merchant~1inventory~1locations~1{id}
+  /merchant/inventory/levels:
+    $ref: ./merchant-inventory.yaml#/paths/~1merchant~1inventory~1levels
+  /merchant/inventory/adjustments:
+    $ref: ./merchant-inventory.yaml#/paths/~1merchant~1inventory~1adjustments
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

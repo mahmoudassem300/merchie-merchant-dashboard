@@ -1,0 +1,192 @@
+# Feature: merchant-customers — paths and owned schemas.
+paths:
+  /merchant/customers:
+    get:
+      tags:
+      - Merchant - Customers
+      operationId: listCustomers
+      summary: List all customers
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/PageParam
+      - $ref: ./common.yaml#/components/parameters/SizeParam
+      - $ref: ./common.yaml#/components/parameters/SearchParam
+      - $ref: ./common.yaml#/components/parameters/SortByParam
+      - $ref: ./common.yaml#/components/parameters/SortDirParam
+      - name: minSpent
+        in: query
+        required: false
+        schema:
+          type: number
+          format: double
+      - name: maxSpent
+        in: query
+        required: false
+        schema:
+          type: number
+          format: double
+      responses:
+        '200':
+          description: Customers list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerListResponse'
+  /merchant/customers/{id}:
+    get:
+      tags:
+      - Merchant - Customers
+      operationId: getCustomerById
+      summary: Get customer profile with address book and order summary
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      responses:
+        '200':
+          description: Customer detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerDetailResponse'
+        '404':
+          $ref: ./common.yaml#/components/responses/NotFound
+    patch:
+      tags:
+      - Merchant - Customers
+      operationId: updateCustomer
+      summary: Update customer information
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCustomerRequest'
+      responses:
+        '200':
+          description: Customer updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerDetailResponse'
+  /merchant/customers/{id}/orders:
+    get:
+      tags:
+      - Merchant - Customers
+      operationId: getCustomerOrders
+      summary: Get customer order history
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      - $ref: ./common.yaml#/components/parameters/PageParam
+      - $ref: ./common.yaml#/components/parameters/SizeParam
+      responses:
+        '200':
+          description: Customer orders
+          content:
+            application/json:
+              schema:
+                $ref: ./merchant-orders.yaml#/components/schemas/OrderListResponse
+  /merchant/customers/export:
+    get:
+      tags:
+      - Merchant - Customers
+      operationId: exportCustomers
+      summary: Export customers to CSV
+      responses:
+        '200':
+          description: CSV file download
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+components:
+  schemas:
+    UpdateCustomerRequest:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        notes:
+          type: string
+        acceptsMarketing:
+          type: boolean
+    CustomerSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        phone:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        fullName:
+          type: string
+        acceptsMarketing:
+          type: boolean
+        tags:
+          type: array
+          items:
+            type: string
+        totalOrders:
+          type: integer
+        totalSpent:
+          type: number
+          format: double
+        city:
+          type: string
+        country:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    CustomerDetail:
+      allOf:
+      - $ref: '#/components/schemas/CustomerSummary'
+      - type: object
+        properties:
+          notes:
+            type: string
+          addresses:
+            type: array
+            items:
+              $ref: ./common.yaml#/components/schemas/Address
+          updatedAt:
+            type: string
+            format: date-time
+    CustomerListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/CustomerSummary'
+            meta:
+              $ref: ./common.yaml#/components/schemas/PageMeta
+    CustomerDetailResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: '#/components/schemas/CustomerDetail'

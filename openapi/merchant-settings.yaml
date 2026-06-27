@@ -1,0 +1,258 @@
+# Feature: merchant-settings — paths and owned schemas.
+paths:
+  /merchant/settings:
+    get:
+      tags:
+      - Merchant - Settings
+      operationId: getStoreSettings
+      summary: Get all store settings
+      responses:
+        '200':
+          description: Store settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreSettingsResponse'
+  /merchant/settings/general:
+    patch:
+      tags:
+      - Merchant - Settings
+      operationId: updateGeneralSettings
+      summary: Update general store settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateGeneralSettingsRequest'
+      responses:
+        '200':
+          description: Settings updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreSettingsResponse'
+  /merchant/settings/shipping:
+    get:
+      tags:
+      - Merchant - Settings
+      operationId: getShippingSettings
+      summary: Get shipping zones and rates
+      responses:
+        '200':
+          description: Shipping settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettingsSectionResponse'
+    put:
+      tags:
+      - Merchant - Settings
+      operationId: updateShippingSettings
+      summary: Replace shipping configuration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateShippingRequest'
+      responses:
+        '200':
+          description: Shipping updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettingsSectionResponse'
+  /merchant/settings/tax:
+    get:
+      tags:
+      - Merchant - Settings
+      operationId: getTaxSettings
+      summary: Get tax configuration
+      responses:
+        '200':
+          description: Tax settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettingsSectionResponse'
+    put:
+      tags:
+      - Merchant - Settings
+      operationId: updateTaxSettings
+      summary: Update tax settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTaxRequest'
+      responses:
+        '200':
+          description: Tax updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettingsSectionResponse'
+  /merchant/settings/logo:
+    patch:
+      tags:
+      - Merchant - Settings
+      operationId: uploadStoreLogo
+      summary: Upload and set the store logo
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Logo updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreSettingsResponse'
+components:
+  schemas:
+    UpdateGeneralSettingsRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        tagline:
+          type: string
+          maxLength: 500
+        contactEmail:
+          type: string
+          format: email
+        contactPhone:
+          type: string
+        currency:
+          type: string
+          maxLength: 10
+        language:
+          type: string
+          maxLength: 10
+        timezone:
+          type: string
+          maxLength: 100
+    ShippingZone:
+      type: object
+      required:
+      - name
+      - countries
+      properties:
+        name:
+          type: string
+        countries:
+          type: array
+          items:
+            type: string
+        rates:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShippingRate'
+    ShippingRate:
+      type: object
+      required:
+      - name
+      - type
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum:
+          - free
+          - flat_rate
+          - weight_based
+        price:
+          type: number
+          format: double
+        minWeight:
+          type: number
+          format: double
+        maxWeight:
+          type: number
+          format: double
+        minOrderAmount:
+          type: number
+          format: double
+    UpdateShippingRequest:
+      type: object
+      required:
+      - zones
+      properties:
+        zones:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShippingZone'
+    UpdateTaxRequest:
+      type: object
+      properties:
+        vatRate:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 100
+        isInclusive:
+          type: boolean
+          default: false
+        exemptProductIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+    StoreSettings:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        tagline:
+          type: string
+        contactEmail:
+          type: string
+        contactPhone:
+          type: string
+        logoUrl:
+          type: string
+        faviconUrl:
+          type: string
+        currency:
+          type: string
+        language:
+          type: string
+        timezone:
+          type: string
+        address:
+          $ref: ./common.yaml#/components/schemas/Address
+        shippingSettings:
+          type: object
+        taxSettings:
+          type: object
+    StoreSettingsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: '#/components/schemas/StoreSettings'
+    SettingsSectionResponse:
+      type: object
+      description: Wrapper for a single settings section (shipping or tax) returned as a free-form object.
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object

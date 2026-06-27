@@ -1,0 +1,196 @@
+# Feature: merchant-analytics — paths and owned schemas.
+paths:
+  /merchant/analytics/overview:
+    get:
+      tags:
+      - Merchant - Analytics
+      operationId: getMerchantAnalyticsOverview
+      summary: Dashboard home — revenue, orders, customers, products counts
+      parameters:
+      - name: period
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - today
+          - 7d
+          - 30d
+          - 90d
+          default: 30d
+      responses:
+        '200':
+          description: Dashboard overview metrics
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      revenueToday:
+                        type: number
+                        format: double
+                      revenueThisWeek:
+                        type: number
+                        format: double
+                      revenueThisMonth:
+                        type: number
+                        format: double
+                      revenueChangePct:
+                        type: number
+                        format: double
+                      ordersToday:
+                        type: integer
+                      ordersYesterday:
+                        type: integer
+                      ordersDelta:
+                        type: integer
+                      totalCustomers:
+                        type: integer
+                        format: int64
+                      newCustomersThisWeek:
+                        type: integer
+                      activeProducts:
+                        type: integer
+                      outOfStockProducts:
+                        type: integer
+  /merchant/analytics/revenue:
+    get:
+      tags:
+      - Merchant - Analytics
+      operationId: getMerchantRevenueChart
+      summary: Revenue chart data for selected period
+      parameters:
+      - name: period
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - 7d
+          - 30d
+          - 90d
+          - 12m
+          default: 30d
+      - name: compareWithPrevious
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      responses:
+        '200':
+          description: Revenue chart data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      totalRevenue:
+                        type: number
+                        format: double
+                      changePct:
+                        type: number
+                        format: double
+                      dataPoints:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            date:
+                              type: string
+                            revenue:
+                              type: number
+                              format: double
+                      previousPeriodDataPoints:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            date:
+                              type: string
+                            revenue:
+                              type: number
+                              format: double
+  /merchant/analytics/top-products:
+    get:
+      tags:
+      - Merchant - Analytics
+      operationId: getTopProducts
+      summary: Top 5 products by revenue and units
+      parameters:
+      - name: period
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - 7d
+          - 30d
+          - 90d
+          default: 30d
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 5
+          maximum: 20
+      responses:
+        '200':
+          description: Top products
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        productId:
+                          type: string
+                          format: uuid
+                        title:
+                          type: string
+                        primaryImageUrl:
+                          type: string
+                        unitsSold:
+                          type: integer
+                        revenueEgp:
+                          type: number
+                          format: double
+                        rank:
+                          type: integer
+  /merchant/analytics/recent-orders:
+    get:
+      tags:
+      - Merchant - Analytics
+      operationId: getRecentOrders
+      summary: Last 10 orders for dashboard home widget
+      responses:
+        '200':
+          description: Recent orders
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      $ref: ./merchant-orders.yaml#/components/schemas/OrderSummary

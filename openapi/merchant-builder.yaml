@@ -1,0 +1,489 @@
+# Feature: merchant-builder — paths and owned schemas.
+paths:
+  /merchant/builder/pages:
+    get:
+      tags:
+      - Merchant - Builder
+      operationId: listBuilderPages
+      summary: List all builder pages
+      responses:
+        '200':
+          description: Builder pages list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        slug:
+                          type: string
+                        title:
+                          type: string
+                        isPublished:
+                          type: boolean
+                        updatedAt:
+                          type: string
+                          format: date-time
+  /merchant/builder/pages/{slug}:
+    get:
+      tags:
+      - Merchant - Builder
+      operationId: getBuilderPage
+      summary: Get page builder configuration by slug
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/SlugPathParam
+      responses:
+        '200':
+          description: Builder page config
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/BuilderPage'
+    put:
+      tags:
+      - Merchant - Builder
+      operationId: saveBuilderPage
+      summary: Save page builder configuration
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/SlugPathParam
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveBuilderPageRequest'
+      responses:
+        '200':
+          description: Page saved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/BuilderPage'
+  /merchant/theme:
+    get:
+      tags:
+      - Merchant - Builder
+      operationId: getThemeSettings
+      summary: Get current theme settings
+      responses:
+        '200':
+          description: Theme settings
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/ThemeSettings'
+    put:
+      tags:
+      - Merchant - Builder
+      operationId: updateThemeSettings
+      summary: Update theme settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateThemeRequest'
+      responses:
+        '200':
+          description: Theme updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/ThemeSettings'
+  /merchant/pages:
+    get:
+      tags:
+      - Merchant - Builder
+      operationId: listStorePages
+      summary: List all custom store pages
+      responses:
+        '200':
+          description: Pages list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/StorePage'
+    post:
+      tags:
+      - Merchant - Builder
+      operationId: createStorePage
+      summary: Create a custom store page
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePageRequest'
+      responses:
+        '201':
+          description: Page created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/StorePage'
+  /merchant/pages/{id}:
+    get:
+      tags:
+      - Merchant - Builder
+      operationId: getStorePageById
+      summary: Get a store page
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      responses:
+        '200':
+          description: Page detail
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/StorePage'
+    patch:
+      tags:
+      - Merchant - Builder
+      operationId: updateStorePage
+      summary: Update a store page
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePageRequest'
+      responses:
+        '200':
+          description: Page updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/StorePage'
+    delete:
+      tags:
+      - Merchant - Builder
+      operationId: deleteStorePage
+      summary: Delete a store page
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      responses:
+        '200':
+          description: Page deleted
+          content:
+            application/json:
+              schema:
+                $ref: ./common.yaml#/components/schemas/ApiResponse
+  /merchant/navigation:
+    get:
+      tags:
+      - Merchant - Builder
+      operationId: getNavigationMenus
+      summary: Get all navigation menus
+      responses:
+        '200':
+          description: Navigation menus
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        title:
+                          type: string
+                        handle:
+                          type: string
+                        items:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/NavigationMenuItem'
+  /merchant/navigation/{handle}:
+    put:
+      tags:
+      - Merchant - Builder
+      operationId: updateNavigationMenu
+      summary: Update a navigation menu by handle
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/HandlePathParam
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateNavigationRequest'
+      responses:
+        '200':
+          description: Navigation updated
+          content:
+            application/json:
+              schema:
+                $ref: ./common.yaml#/components/schemas/ApiResponse
+components:
+  schemas:
+    BuilderSection:
+      type: object
+      required:
+      - id
+      - type
+      properties:
+        id:
+          type: string
+          description: Unique identifier for this section instance
+        type:
+          type: string
+          enum:
+          - hero_banner
+          - image_text
+          - text_block
+          - product_grid
+          - featured_product
+          - product_carousel
+          - image_gallery
+          - video_embed
+          - announcement_bar
+          - testimonials
+          - countdown_timer
+          - newsletter_signup
+          - contact_form
+          - social_links
+          - spacer
+          - divider
+        settings:
+          type: object
+          additionalProperties: true
+          description: Section-specific settings — varies by type
+        position:
+          type: integer
+    SaveBuilderPageRequest:
+      type: object
+      required:
+      - title
+      - sections
+      properties:
+        title:
+          type: string
+          maxLength: 255
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/BuilderSection'
+        isPublished:
+          type: boolean
+          default: false
+    BuilderPage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        title:
+          type: string
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/BuilderSection'
+        isPublished:
+          type: boolean
+        publishedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ThemeSettings:
+      type: object
+      properties:
+        templateId:
+          type: string
+        primaryColor:
+          type: string
+          pattern: ^#[0-9A-Fa-f]{6}$
+        secondaryColor:
+          type: string
+          pattern: ^#[0-9A-Fa-f]{6}$
+        backgroundColor:
+          type: string
+          pattern: ^#[0-9A-Fa-f]{6}$
+        textColor:
+          type: string
+          pattern: ^#[0-9A-Fa-f]{6}$
+        fontFamily:
+          type: string
+          enum:
+          - inter
+          - roboto
+          - cairo
+          - tajawal
+          - poppins
+          - playfair_display
+        borderRadiusStyle:
+          type: string
+          enum:
+          - sharp
+          - rounded
+          - pill
+    UpdateThemeRequest:
+      type: object
+      properties:
+        templateId:
+          type: string
+        settings:
+          $ref: '#/components/schemas/ThemeSettings'
+    StorePage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        slug:
+          type: string
+        bodyHtml:
+          type: string
+        seoTitle:
+          type: string
+        seoDescription:
+          type: string
+        isPublished:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CreatePageRequest:
+      type: object
+      required:
+      - title
+      - slug
+      properties:
+        title:
+          type: string
+          maxLength: 255
+        slug:
+          type: string
+          maxLength: 255
+        bodyHtml:
+          type: string
+        seoTitle:
+          type: string
+        seoDescription:
+          type: string
+        isPublished:
+          type: boolean
+          default: false
+    UpdatePageRequest:
+      type: object
+      description: >-
+        Partial update for a store page. All fields optional and WITHOUT defaults so
+        omitted fields are left unchanged (separate from CreatePageRequest, whose
+        required title/slug + isPublished default would break PATCH).
+      properties:
+        title:
+          type: string
+          maxLength: 255
+        slug:
+          type: string
+          maxLength: 255
+        bodyHtml:
+          type: string
+        seoTitle:
+          type: string
+        seoDescription:
+          type: string
+        isPublished:
+          type: boolean
+    NavigationMenuItem:
+      type: object
+      required:
+      - label
+      - url
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        url:
+          type: string
+        target:
+          type: string
+          enum:
+          - _self
+          - _blank
+          default: _self
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/NavigationMenuItem'
+    UpdateNavigationRequest:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/NavigationMenuItem'

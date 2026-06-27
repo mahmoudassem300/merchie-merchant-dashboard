@@ -1,0 +1,449 @@
+# Feature: merchant-orders — paths and owned schemas.
+paths:
+  /merchant/orders:
+    get:
+      tags:
+      - Merchant - Orders
+      operationId: listOrders
+      summary: List all orders with filters
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/PageParam
+      - $ref: ./common.yaml#/components/parameters/SizeParam
+      - $ref: ./common.yaml#/components/parameters/SearchParam
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/OrderStatus'
+      - name: financialStatus
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/FinancialStatus'
+      - name: fulfillmentStatus
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/FulfillmentStatus'
+      - name: startDate
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: endDate
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Orders list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderListResponse'
+  /merchant/orders/{id}:
+    get:
+      tags:
+      - Merchant - Orders
+      operationId: getOrderById
+      summary: Full order detail with line items, timeline, fulfillments
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      responses:
+        '200':
+          description: Order detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetailResponse'
+        '404':
+          $ref: ./common.yaml#/components/responses/NotFound
+  /merchant/orders/{id}/fulfill:
+    post:
+      tags:
+      - Merchant - Orders
+      operationId: fulfillOrder
+      summary: Mark order as fulfilled with optional tracking info
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FulfillOrderRequest'
+      responses:
+        '200':
+          description: Order fulfilled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetailResponse'
+  /merchant/orders/{id}/refund:
+    post:
+      tags:
+      - Merchant - Orders
+      operationId: refundOrder
+      summary: Issue a full or partial refund
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundOrderRequest'
+      responses:
+        '200':
+          description: Refund processed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetailResponse'
+  /merchant/orders/{id}/cancel:
+    post:
+      tags:
+      - Merchant - Orders
+      operationId: cancelOrder
+      summary: Cancel an order
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelOrderRequest'
+      responses:
+        '200':
+          description: Order cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetailResponse'
+  /merchant/orders/{id}/notes:
+    post:
+      tags:
+      - Merchant - Orders
+      operationId: addOrderNote
+      summary: Add an internal or customer-visible note to the order timeline
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddOrderNoteRequest'
+      responses:
+        '200':
+          description: Note added
+          content:
+            application/json:
+              schema:
+                $ref: ./common.yaml#/components/schemas/ApiResponse
+  /merchant/orders/{id}/resend-confirmation:
+    post:
+      tags:
+      - Merchant - Orders
+      operationId: resendOrderConfirmation
+      summary: Resend order confirmation email to buyer
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      responses:
+        '200':
+          description: Confirmation email sent
+          content:
+            application/json:
+              schema:
+                $ref: ./common.yaml#/components/schemas/ApiResponse
+  /merchant/orders/export:
+    get:
+      tags:
+      - Merchant - Orders
+      operationId: exportOrders
+      summary: Export orders to CSV
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/OrderStatus'
+      - name: startDate
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: endDate
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: CSV file download
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+components:
+  schemas:
+    OrderStatus:
+      type: string
+      enum:
+      - open
+      - closed
+      - cancelled
+    FinancialStatus:
+      type: string
+      enum:
+      - pending
+      - paid
+      - refunded
+      - partially_refunded
+      - cancelled
+    FulfillmentStatus:
+      type: string
+      enum:
+      - unfulfilled
+      - partial
+      - fulfilled
+    FulfillOrderRequest:
+      type: object
+      required:
+      - notifyCustomer
+      properties:
+        trackingNumber:
+          type: string
+        trackingCompany:
+          type: string
+        trackingUrl:
+          type: string
+        notifyCustomer:
+          type: boolean
+          default: true
+    RefundOrderRequest:
+      type: object
+      required:
+      - amount
+      - reason
+      properties:
+        amount:
+          type: number
+          format: double
+          minimum: 0
+        reason:
+          type: string
+          enum:
+          - customer_request
+          - fraud
+          - inventory
+          - other
+        restock:
+          type: boolean
+          default: false
+        notifyCustomer:
+          type: boolean
+          default: true
+        notes:
+          type: string
+    CancelOrderRequest:
+      type: object
+      required:
+      - reason
+      properties:
+        reason:
+          type: string
+          enum:
+          - customer_request
+          - fraud
+          - inventory
+          - declined
+          - other
+        restock:
+          type: boolean
+          default: false
+        notifyCustomer:
+          type: boolean
+          default: true
+    AddOrderNoteRequest:
+      type: object
+      required:
+      - message
+      properties:
+        message:
+          type: string
+        isVisibleToCustomer:
+          type: boolean
+          default: false
+    OrderLineItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        variantId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        variantTitle:
+          type: string
+        sku:
+          type: string
+        quantity:
+          type: integer
+        price:
+          type: number
+          format: double
+        discountAmount:
+          type: number
+          format: double
+        total:
+          type: number
+          format: double
+        imageUrl:
+          type: string
+    OrderTimelineEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        message:
+          type: string
+        type:
+          type: string
+        isVisibleToCustomer:
+          type: boolean
+        createdBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    OrderSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderNumber:
+          type: integer
+        email:
+          type: string
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        financialStatus:
+          $ref: '#/components/schemas/FinancialStatus'
+        fulfillmentStatus:
+          $ref: '#/components/schemas/FulfillmentStatus'
+        currency:
+          type: string
+        total:
+          type: number
+          format: double
+        itemCount:
+          type: integer
+        customerName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    OrderDetail:
+      allOf:
+      - $ref: '#/components/schemas/OrderSummary'
+      - type: object
+        properties:
+          phone:
+            type: string
+          subtotal:
+            type: number
+            format: double
+          discountAmount:
+            type: number
+            format: double
+          shippingAmount:
+            type: number
+            format: double
+          taxAmount:
+            type: number
+            format: double
+          shippingAddress:
+            $ref: ./common.yaml#/components/schemas/Address
+          billingAddress:
+            $ref: ./common.yaml#/components/schemas/Address
+          paymentMethod:
+            type: string
+          paymentReference:
+            type: string
+          discountCode:
+            type: string
+          notes:
+            type: string
+          customerNotes:
+            type: string
+          lineItems:
+            type: array
+            items:
+              $ref: '#/components/schemas/OrderLineItem'
+          fulfillments:
+            type: array
+            items:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                status:
+                  type: string
+                trackingNumber:
+                  type: string
+                trackingCompany:
+                  type: string
+                trackingUrl:
+                  type: string
+                shippedAt:
+                  type: string
+                  format: date-time
+          timeline:
+            type: array
+            items:
+              $ref: '#/components/schemas/OrderTimelineEntry'
+          cancelReason:
+            type: string
+          cancelledAt:
+            type: string
+            format: date-time
+          updatedAt:
+            type: string
+            format: date-time
+    OrderListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/OrderSummary'
+            meta:
+              $ref: ./common.yaml#/components/schemas/PageMeta
+    OrderDetailResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: '#/components/schemas/OrderDetail'

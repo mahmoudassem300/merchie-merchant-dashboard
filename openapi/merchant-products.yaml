@@ -1,0 +1,754 @@
+# Feature: merchant-products — paths and owned schemas.
+paths:
+  /merchant/products:
+    get:
+      tags:
+      - Merchant - Products
+      operationId: listProducts
+      summary: List all products with pagination and filters
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/PageParam
+      - $ref: ./common.yaml#/components/parameters/SizeParam
+      - $ref: ./common.yaml#/components/parameters/SearchParam
+      - $ref: ./common.yaml#/components/parameters/SortByParam
+      - $ref: ./common.yaml#/components/parameters/SortDirParam
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/ProductStatus'
+      - name: collectionId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Product list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductListResponse'
+        '401':
+          $ref: ./common.yaml#/components/responses/Unauthorized
+    post:
+      tags:
+      - Merchant - Products
+      operationId: createProduct
+      summary: Create a new product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProductRequest'
+      responses:
+        '201':
+          description: Product created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '422':
+          $ref: ./common.yaml#/components/responses/UnprocessableEntity
+  /merchant/products/{id}:
+    get:
+      tags:
+      - Merchant - Products
+      operationId: getProductById
+      summary: Get full product detail with variants, images, and options
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      responses:
+        '200':
+          description: Product detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetailResponse'
+        '404':
+          $ref: ./common.yaml#/components/responses/NotFound
+    patch:
+      tags:
+      - Merchant - Products
+      operationId: updateProduct
+      summary: Partial update of product fields
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProductRequest'
+      responses:
+        '200':
+          description: Product updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+    delete:
+      tags:
+      - Merchant - Products
+      operationId: deleteProduct
+      summary: Archive product (soft delete)
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      responses:
+        '200':
+          description: Product archived
+          content:
+            application/json:
+              schema:
+                $ref: ./common.yaml#/components/schemas/ApiResponse
+  /merchant/products/bulk:
+    post:
+      tags:
+      - Merchant - Products
+      operationId: bulkProductAction
+      summary: Apply bulk action to multiple products
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductBulkActionRequest'
+      responses:
+        '200':
+          description: Bulk action completed
+          content:
+            application/json:
+              schema:
+                $ref: ./common.yaml#/components/schemas/ApiResponse
+  /merchant/products/{id}/variants:
+    post:
+      tags:
+      - Merchant - Products
+      operationId: addProductVariant
+      summary: Add a new variant to a product
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateVariantRequest'
+      responses:
+        '201':
+          description: Variant added
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/ProductVariant'
+  /merchant/products/{id}/variants/{variantId}:
+    patch:
+      tags:
+      - Merchant - Products
+      operationId: updateProductVariant
+      summary: Update a product variant
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      - name: variantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateVariantRequest'
+      responses:
+        '200':
+          description: Variant updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/ProductVariant'
+    delete:
+      tags:
+      - Merchant - Products
+      operationId: deleteProductVariant
+      summary: Delete a product variant
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      - name: variantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Variant deleted
+          content:
+            application/json:
+              schema:
+                $ref: ./common.yaml#/components/schemas/ApiResponse
+  /merchant/products/{id}/images:
+    post:
+      tags:
+      - Merchant - Products
+      operationId: uploadProductImage
+      summary: Upload a product image
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                alt:
+                  type: string
+      responses:
+        '201':
+          description: Image uploaded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/ProductImage'
+  /merchant/products/{id}/images/{imageId}:
+    delete:
+      tags:
+      - Merchant - Products
+      operationId: deleteProductImage
+      summary: Remove a product image
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      - name: imageId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Image removed
+          content:
+            application/json:
+              schema:
+                $ref: ./common.yaml#/components/schemas/ApiResponse
+  /merchant/products/{id}/images/reorder:
+    put:
+      tags:
+      - Merchant - Products
+      operationId: reorderProductImages
+      summary: Reorder product images
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReorderImagesRequest'
+      responses:
+        '200':
+          description: Images reordered
+          content:
+            application/json:
+              schema:
+                $ref: ./common.yaml#/components/schemas/ApiResponse
+  /merchant/products/{id}/ai/description:
+    post:
+      tags:
+      - Merchant - Products
+      operationId: generateProductDescription
+      summary: AI-generate a product description based on title and category
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateDescriptionRequest'
+      responses:
+        '200':
+          description: Generated description
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerateDescriptionResponse'
+  /merchant/products/import:
+    post:
+      tags:
+      - Merchant - Products
+      operationId: importProducts
+      summary: Import products via CSV file
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '202':
+          description: Import accepted — returns job ID for tracking
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      jobId:
+                        type: string
+                      message:
+                        type: string
+  /merchant/products/export:
+    get:
+      tags:
+      - Merchant - Products
+      operationId: exportProducts
+      summary: Export products to CSV
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/ProductStatus'
+      responses:
+        '200':
+          description: CSV file download
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+components:
+  schemas:
+    ProductStatus:
+      type: string
+      enum:
+      - active
+      - draft
+      - archived
+    CreateProductOptionRequest:
+      type: object
+      required:
+      - name
+      - values
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          example: Size
+        values:
+          type: array
+          items:
+            type: string
+          example:
+          - S
+          - M
+          - L
+          - XL
+    CreateVariantRequest:
+      type: object
+      required:
+      - price
+      properties:
+        title:
+          type: string
+        price:
+          type: number
+          format: double
+          minimum: 0
+        compareAtPrice:
+          type: number
+          format: double
+        cost:
+          type: number
+          format: double
+        sku:
+          type: string
+          maxLength: 255
+        barcode:
+          type: string
+          maxLength: 255
+        trackInventory:
+          type: boolean
+          default: false
+        inventoryQuantity:
+          type: integer
+          default: 0
+        lowStockThreshold:
+          type: integer
+        weight:
+          type: number
+          format: double
+        weightUnit:
+          type: string
+          enum:
+          - kg
+          - g
+          - lb
+          - oz
+          default: kg
+        option1:
+          type: string
+        option2:
+          type: string
+        option3:
+          type: string
+    UpdateVariantRequest:
+      type: object
+      description: >-
+        Partial update for a variant. All fields optional and WITHOUT defaults so
+        omitted fields are left unchanged (separate from CreateVariantRequest, whose
+        required price + trackInventory/inventoryQuantity/weightUnit defaults would
+        otherwise overwrite on PATCH).
+      properties:
+        title:
+          type: string
+        price:
+          type: number
+          format: double
+          minimum: 0
+        compareAtPrice:
+          type: number
+          format: double
+        cost:
+          type: number
+          format: double
+        sku:
+          type: string
+          maxLength: 255
+        barcode:
+          type: string
+          maxLength: 255
+        trackInventory:
+          type: boolean
+        inventoryQuantity:
+          type: integer
+        lowStockThreshold:
+          type: integer
+        weight:
+          type: number
+          format: double
+        weightUnit:
+          type: string
+          enum:
+          - kg
+          - g
+          - lb
+          - oz
+        option1:
+          type: string
+        option2:
+          type: string
+        option3:
+          type: string
+    CreateProductRequest:
+      type: object
+      required:
+      - title
+      properties:
+        title:
+          type: string
+          maxLength: 500
+        description:
+          type: string
+          description: Rich text HTML content
+        vendor:
+          type: string
+          maxLength: 255
+        productType:
+          type: string
+          maxLength: 255
+        tags:
+          type: array
+          items:
+            type: string
+        status:
+          $ref: '#/components/schemas/ProductStatus'
+        seoTitle:
+          type: string
+          maxLength: 255
+        seoDescription:
+          type: string
+          maxLength: 500
+        publishedAt:
+          type: string
+          format: date-time
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreateProductOptionRequest'
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreateVariantRequest'
+    UpdateProductRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 500
+        description:
+          type: string
+        vendor:
+          type: string
+        productType:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        status:
+          $ref: '#/components/schemas/ProductStatus'
+        seoTitle:
+          type: string
+        seoDescription:
+          type: string
+        publishedAt:
+          type: string
+          format: date-time
+    ProductBulkActionRequest:
+      type: object
+      required:
+      - ids
+      - action
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 1
+        action:
+          type: string
+          enum:
+          - activate
+          - draft
+          - archive
+          - delete
+    ProductOption:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        position:
+          type: integer
+        values:
+          type: array
+          items:
+            type: string
+    ProductVariant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        price:
+          type: number
+          format: double
+        compareAtPrice:
+          type: number
+          format: double
+        cost:
+          type: number
+          format: double
+        sku:
+          type: string
+        barcode:
+          type: string
+        trackInventory:
+          type: boolean
+        inventoryQuantity:
+          type: integer
+        lowStockThreshold:
+          type: integer
+        weight:
+          type: number
+          format: double
+        weightUnit:
+          type: string
+        option1:
+          type: string
+        option2:
+          type: string
+        option3:
+          type: string
+        position:
+          type: integer
+    ProductImage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        url:
+          type: string
+        alt:
+          type: string
+        position:
+          type: integer
+    ProductSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        slug:
+          type: string
+        status:
+          $ref: '#/components/schemas/ProductStatus'
+        vendor:
+          type: string
+        productType:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        primaryImageUrl:
+          type: string
+        variantCount:
+          type: integer
+        minPrice:
+          type: number
+          format: double
+        maxPrice:
+          type: number
+          format: double
+        totalInventory:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ProductDetail:
+      allOf:
+      - $ref: '#/components/schemas/ProductSummary'
+      - type: object
+        properties:
+          description:
+            type: string
+          seoTitle:
+            type: string
+          seoDescription:
+            type: string
+          publishedAt:
+            type: string
+            format: date-time
+          options:
+            type: array
+            items:
+              $ref: '#/components/schemas/ProductOption'
+          variants:
+            type: array
+            items:
+              $ref: '#/components/schemas/ProductVariant'
+          images:
+            type: array
+            items:
+              $ref: '#/components/schemas/ProductImage'
+    ReorderImagesRequest:
+      type: object
+      required:
+      - imageIds
+      properties:
+        imageIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+    GenerateDescriptionRequest:
+      type: object
+      required:
+      - language
+      properties:
+        language:
+          type: string
+          enum:
+          - en
+          - ar
+          default: en
+    GenerateDescriptionResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            description:
+              type: string
+            language:
+              type: string
+    ProductListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/ProductSummary'
+            meta:
+              $ref: ./common.yaml#/components/schemas/PageMeta
+    ProductDetailResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: '#/components/schemas/ProductDetail'
+    ProductResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/ProductSummary'

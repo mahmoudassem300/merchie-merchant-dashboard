@@ -1,0 +1,381 @@
+# Feature: merchant-inventory — stock locations, per-variant levels, and an
+# append-only adjustment ledger. Paths and owned schemas.
+paths:
+  /merchant/inventory/locations:
+    get:
+      tags:
+      - Merchant - Inventory
+      operationId: listInventoryLocations
+      summary: List stock locations
+      responses:
+        '200':
+          description: Locations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryLocationListResponse'
+    post:
+      tags:
+      - Merchant - Inventory
+      operationId: createInventoryLocation
+      summary: Create a stock location
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLocationRequest'
+      responses:
+        '201':
+          description: Location created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryLocationResponse'
+  /merchant/inventory/locations/{id}:
+    get:
+      tags:
+      - Merchant - Inventory
+      operationId: getInventoryLocation
+      summary: Get a stock location
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      responses:
+        '200':
+          description: Location
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryLocationResponse'
+    patch:
+      tags:
+      - Merchant - Inventory
+      operationId: updateInventoryLocation
+      summary: Update a stock location
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLocationRequest'
+      responses:
+        '200':
+          description: Location updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryLocationResponse'
+    delete:
+      tags:
+      - Merchant - Inventory
+      operationId: deleteInventoryLocation
+      summary: Delete a stock location (must hold no stock)
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      responses:
+        '200':
+          description: Location deleted
+          content:
+            application/json:
+              schema:
+                $ref: ./common.yaml#/components/schemas/ApiResponse
+  /merchant/inventory/levels:
+    get:
+      tags:
+      - Merchant - Inventory
+      operationId: listInventoryLevels
+      summary: List per-variant stock levels
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/PageParam
+      - $ref: ./common.yaml#/components/parameters/SizeParam
+      - name: locationId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: lowStock
+        in: query
+        required: false
+        description: Only levels at or below the variant's low-stock threshold
+        schema:
+          type: boolean
+      - name: search
+        in: query
+        required: false
+        description: Match product title, variant title, or SKU
+        schema:
+          type: string
+          maxLength: 200
+      responses:
+        '200':
+          description: Stock levels
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryLevelListResponse'
+  /merchant/inventory/adjustments:
+    get:
+      tags:
+      - Merchant - Inventory
+      operationId: listInventoryAdjustments
+      summary: List stock adjustment history (ledger)
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/PageParam
+      - $ref: ./common.yaml#/components/parameters/SizeParam
+      - name: variantId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: locationId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Adjustment history
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryAdjustmentListResponse'
+    post:
+      tags:
+      - Merchant - Inventory
+      operationId: adjustInventory
+      summary: Adjust stock for a variant at a location
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdjustInventoryRequest'
+      responses:
+        '201':
+          description: Stock adjusted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryAdjustmentResponse'
+components:
+  schemas:
+    InventoryLocation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        code:
+          type: string
+        address:
+          type: string
+        isDefault:
+          type: boolean
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CreateLocationRequest:
+      type: object
+      required:
+      - name
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        code:
+          type: string
+          maxLength: 64
+        address:
+          type: string
+        isDefault:
+          type: boolean
+          default: false
+    UpdateLocationRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        code:
+          type: string
+          maxLength: 64
+        address:
+          type: string
+        isDefault:
+          type: boolean
+        isActive:
+          type: boolean
+    InventoryLevel:
+      type: object
+      properties:
+        locationId:
+          type: string
+          format: uuid
+        locationName:
+          type: string
+        variantId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        productTitle:
+          type: string
+        variantTitle:
+          type: string
+        sku:
+          type: string
+        available:
+          type: integer
+        reserved:
+          type: integer
+        onHand:
+          type: integer
+        lowStockThreshold:
+          type: integer
+        low:
+          type: boolean
+        updatedAt:
+          type: string
+          format: date-time
+    AdjustInventoryRequest:
+      type: object
+      required:
+      - variantId
+      - mode
+      - quantity
+      properties:
+        variantId:
+          type: string
+          format: uuid
+        locationId:
+          type: string
+          format: uuid
+          description: Defaults to the store's default location when omitted
+        mode:
+          type: string
+          enum:
+          - set
+          - add
+          - remove
+        quantity:
+          type: integer
+          minimum: 0
+        reason:
+          type: string
+          enum:
+          - received
+          - correction
+          - damaged
+          - theft
+          - return
+          - sale
+          - transfer
+          - other
+          default: correction
+        note:
+          type: string
+          maxLength: 500
+    InventoryAdjustment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        locationId:
+          type: string
+          format: uuid
+        locationName:
+          type: string
+        variantId:
+          type: string
+          format: uuid
+        productTitle:
+          type: string
+        sku:
+          type: string
+        delta:
+          type: integer
+        mode:
+          type: string
+        reason:
+          type: string
+        note:
+          type: string
+        resultingAvailable:
+          type: integer
+        createdBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    AdjustInventoryResult:
+      type: object
+      properties:
+        level:
+          $ref: '#/components/schemas/InventoryLevel'
+        adjustment:
+          $ref: '#/components/schemas/InventoryAdjustment'
+    InventoryLocationListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/InventoryLocation'
+    InventoryLocationResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: '#/components/schemas/InventoryLocation'
+    InventoryLevelListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/InventoryLevel'
+            meta:
+              $ref: ./common.yaml#/components/schemas/PageMeta
+    InventoryAdjustmentListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/InventoryAdjustment'
+            meta:
+              $ref: ./common.yaml#/components/schemas/PageMeta
+    InventoryAdjustmentResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: '#/components/schemas/AdjustInventoryResult'

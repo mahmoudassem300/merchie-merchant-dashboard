@@ -1,0 +1,323 @@
+# Feature: merchant-discounts — paths and owned schemas.
+paths:
+  /merchant/discounts:
+    get:
+      tags:
+      - Merchant - Discounts
+      operationId: listDiscounts
+      summary: List all discount codes
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/PageParam
+      - $ref: ./common.yaml#/components/parameters/SizeParam
+      - name: isActive
+        in: query
+        required: false
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: Discounts list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscountListResponse'
+    post:
+      tags:
+      - Merchant - Discounts
+      operationId: createDiscount
+      summary: Create a discount code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDiscountRequest'
+      responses:
+        '201':
+          description: Discount created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/Discount'
+  /merchant/discounts/{id}:
+    get:
+      tags:
+      - Merchant - Discounts
+      operationId: getDiscountById
+      summary: Get discount detail with usage stats
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      responses:
+        '200':
+          description: Discount detail
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/Discount'
+    patch:
+      tags:
+      - Merchant - Discounts
+      operationId: updateDiscount
+      summary: Update a discount
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDiscountRequest'
+      responses:
+        '200':
+          description: Discount updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/Discount'
+  /merchant/discounts/{id}/deactivate:
+    post:
+      tags:
+      - Merchant - Discounts
+      operationId: deactivateDiscount
+      summary: Deactivate a discount immediately
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      responses:
+        '200':
+          description: Discount deactivated
+          content:
+            application/json:
+              schema:
+                $ref: ./common.yaml#/components/schemas/ApiResponse
+  /merchant/discounts/generate:
+    post:
+      tags:
+      - Merchant - Discounts
+      operationId: bulkGenerateDiscounts
+      summary: Bulk generate unique discount codes with shared settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkGenerateDiscountsRequest'
+      responses:
+        '201':
+          description: Discount codes generated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      generatedCount:
+                        type: integer
+                      codes:
+                        type: array
+                        items:
+                          type: string
+components:
+  schemas:
+    DiscountType:
+      type: string
+      enum:
+      - percentage
+      - fixed_amount
+      - free_shipping
+    CreateDiscountRequest:
+      type: object
+      required:
+      - code
+      - type
+      - value
+      properties:
+        code:
+          type: string
+          maxLength: 255
+        type:
+          $ref: '#/components/schemas/DiscountType'
+        value:
+          type: number
+          format: double
+          minimum: 0
+        appliesTo:
+          type: string
+          enum:
+          - all
+          - products
+          - collections
+          default: all
+        targetIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        minOrderAmount:
+          type: number
+          format: double
+        minQuantity:
+          type: integer
+        usageLimit:
+          type: integer
+        oncePerCustomer:
+          type: boolean
+          default: false
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+    UpdateDiscountRequest:
+      type: object
+      description: >-
+        Partial update. All fields optional and WITHOUT defaults so omitted fields
+        are left unchanged (a separate schema from CreateDiscountRequest, whose
+        required fields + defaults would otherwise overwrite on PATCH).
+      properties:
+        code:
+          type: string
+          maxLength: 255
+        type:
+          $ref: '#/components/schemas/DiscountType'
+        value:
+          type: number
+          format: double
+          minimum: 0
+        appliesTo:
+          type: string
+          enum:
+          - all
+          - products
+          - collections
+        targetIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        minOrderAmount:
+          type: number
+          format: double
+        minQuantity:
+          type: integer
+        usageLimit:
+          type: integer
+        oncePerCustomer:
+          type: boolean
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+    BulkGenerateDiscountsRequest:
+      type: object
+      required:
+      - prefix
+      - count
+      - type
+      - value
+      properties:
+        prefix:
+          type: string
+          maxLength: 20
+        count:
+          type: integer
+          minimum: 1
+          maximum: 500
+        type:
+          $ref: '#/components/schemas/DiscountType'
+        value:
+          type: number
+          format: double
+        appliesTo:
+          type: string
+          enum:
+          - all
+          - products
+          - collections
+          default: all
+        minOrderAmount:
+          type: number
+          format: double
+        usageLimit:
+          type: integer
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+    Discount:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        type:
+          $ref: '#/components/schemas/DiscountType'
+        value:
+          type: number
+          format: double
+        appliesTo:
+          type: string
+        targetIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        minOrderAmount:
+          type: number
+          format: double
+        usageLimit:
+          type: integer
+        usedCount:
+          type: integer
+        oncePerCustomer:
+          type: boolean
+        isActive:
+          type: boolean
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+    DiscountListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/Discount'
+            meta:
+              $ref: ./common.yaml#/components/schemas/PageMeta

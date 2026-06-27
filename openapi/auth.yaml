@@ -1,0 +1,228 @@
+# Feature: auth — merchant authentication paths and owned schemas.
+paths:
+  /auth/merchant/login:
+    post:
+      tags:
+      - Auth
+      operationId: merchantLogin
+      summary: Merchant login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MerchantLoginRequest'
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MerchantLoginResponse'
+        '401':
+          $ref: ./common.yaml#/components/responses/Unauthorized
+  /auth/refresh:
+    post:
+      tags:
+      - Auth
+      operationId: refreshToken
+      summary: Refresh access token using refresh token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshTokenRequest'
+      responses:
+        '200':
+          description: Token refreshed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefreshTokenResponse'
+        '401':
+          $ref: ./common.yaml#/components/responses/Unauthorized
+  /auth/logout:
+    post:
+      tags:
+      - Auth
+      operationId: logout
+      summary: Logout and revoke refresh token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+      responses:
+        '204':
+          $ref: ./common.yaml#/components/responses/NoContent
+  /auth/forgot-password:
+    post:
+      tags:
+      - Auth
+      operationId: forgotPassword
+      summary: Send password reset email
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotPasswordRequest'
+      responses:
+        '200':
+          description: Reset email sent if account exists
+          content:
+            application/json:
+              schema:
+                $ref: ./common.yaml#/components/schemas/ApiResponse
+  /auth/reset-password:
+    post:
+      tags:
+      - Auth
+      operationId: resetPassword
+      summary: Reset password using token from email
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPasswordRequest'
+      responses:
+        '200':
+          description: Password reset successful
+          content:
+            application/json:
+              schema:
+                $ref: ./common.yaml#/components/schemas/ApiResponse
+        '422':
+          $ref: ./common.yaml#/components/responses/UnprocessableEntity
+  /auth/me:
+    get:
+      tags:
+      - Auth
+      operationId: getCurrentUser
+      summary: Get current authenticated merchant profile
+      responses:
+        '200':
+          description: Current user profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/MerchantProfile'
+        '401':
+          $ref: ./common.yaml#/components/responses/Unauthorized
+components:
+  schemas:
+    MerchantLoginRequest:
+      type: object
+      required:
+      - email
+      - password
+      - storeSlug
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        storeSlug:
+          type: string
+    RefreshTokenRequest:
+      type: object
+      required:
+      - refreshToken
+      properties:
+        refreshToken:
+          type: string
+    LogoutRequest:
+      type: object
+      required:
+      - refreshToken
+      properties:
+        refreshToken:
+          type: string
+    ForgotPasswordRequest:
+      type: object
+      required:
+      - email
+      - storeSlug
+      properties:
+        email:
+          type: string
+          format: email
+        storeSlug:
+          type: string
+    ResetPasswordRequest:
+      type: object
+      required:
+      - token
+      - newPassword
+      properties:
+        token:
+          type: string
+        newPassword:
+          type: string
+          minLength: 8
+    MerchantLoginResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            accessToken:
+              type: string
+            refreshToken:
+              type: string
+            user:
+              $ref: '#/components/schemas/MerchantProfile'
+            store:
+              $ref: '#/components/schemas/StoreBasicInfo'
+    RefreshTokenResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            accessToken:
+              type: string
+    MerchantProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        fullName:
+          type: string
+        role:
+          type: string
+          enum:
+          - OWNER
+          - STAFF
+        storeSlug:
+          type: string
+    StoreBasicInfo:
+      type: object
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        status:
+          type: string

@@ -1,0 +1,273 @@
+# Feature: merchant-collections — paths and owned schemas.
+paths:
+  /merchant/collections:
+    get:
+      tags:
+      - Merchant - Collections
+      operationId: listCollections
+      summary: List all collections
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/PageParam
+      - $ref: ./common.yaml#/components/parameters/SizeParam
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - manual
+          - automated
+      responses:
+        '200':
+          description: Collections list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollectionListResponse'
+    post:
+      tags:
+      - Merchant - Collections
+      operationId: createCollection
+      summary: Create a collection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCollectionRequest'
+      responses:
+        '201':
+          description: Collection created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollectionResponse'
+  /merchant/collections/{id}:
+    get:
+      tags:
+      - Merchant - Collections
+      operationId: getCollectionById
+      summary: Get collection with product list
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      responses:
+        '200':
+          description: Collection detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollectionDetailResponse'
+        '404':
+          $ref: ./common.yaml#/components/responses/NotFound
+    patch:
+      tags:
+      - Merchant - Collections
+      operationId: updateCollection
+      summary: Update collection
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCollectionRequest'
+      responses:
+        '200':
+          description: Collection updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollectionResponse'
+    delete:
+      tags:
+      - Merchant - Collections
+      operationId: deleteCollection
+      summary: Delete collection — products are NOT deleted
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      responses:
+        '200':
+          description: Collection deleted
+          content:
+            application/json:
+              schema:
+                $ref: ./common.yaml#/components/schemas/ApiResponse
+  /merchant/collections/{id}/products:
+    post:
+      tags:
+      - Merchant - Collections
+      operationId: addProductsToCollection
+      summary: Add products to a manual collection
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CollectionProductIds'
+      responses:
+        '200':
+          description: Products added
+          content:
+            application/json:
+              schema:
+                $ref: ./common.yaml#/components/schemas/ApiResponse
+  /merchant/collections/{id}/products/{productId}:
+    delete:
+      tags:
+      - Merchant - Collections
+      operationId: removeProductFromCollection
+      summary: Remove a product from a collection
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Product removed
+          content:
+            application/json:
+              schema:
+                $ref: ./common.yaml#/components/schemas/ApiResponse
+  /merchant/collections/{id}/products/reorder:
+    put:
+      tags:
+      - Merchant - Collections
+      operationId: reorderCollectionProducts
+      summary: Reorder products in a collection
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CollectionProductIds'
+      responses:
+        '200':
+          description: Products reordered
+          content:
+            application/json:
+              schema:
+                $ref: ./common.yaml#/components/schemas/ApiResponse
+components:
+  schemas:
+    CreateCollectionRequest:
+      type: object
+      required:
+      - title
+      - slug
+      properties:
+        title:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+          enum:
+          - manual
+          - automated
+          default: manual
+        imageUrl:
+          type: string
+        rules:
+          type: object
+        isPublished:
+          type: boolean
+          default: true
+    UpdateCollectionRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        imageUrl:
+          type: string
+        isPublished:
+          type: boolean
+    CollectionProductIds:
+      type: object
+      required:
+      - productIds
+      properties:
+        productIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+    CollectionSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        slug:
+          type: string
+        type:
+          type: string
+        description:
+          type: string
+        imageUrl:
+          type: string
+        productCount:
+          type: integer
+        isPublished:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CollectionDetail:
+      allOf:
+      - $ref: '#/components/schemas/CollectionSummary'
+      - type: object
+        properties:
+          rules:
+            type: object
+          products:
+            type: array
+            items:
+              $ref: ./merchant-products.yaml#/components/schemas/ProductSummary
+    CollectionListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/CollectionSummary'
+            meta:
+              $ref: ./common.yaml#/components/schemas/PageMeta
+    CollectionResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/CollectionSummary'
+    CollectionDetailResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: '#/components/schemas/CollectionDetail'

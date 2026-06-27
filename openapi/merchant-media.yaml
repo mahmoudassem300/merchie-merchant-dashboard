@@ -1,0 +1,160 @@
+# Feature: merchant-media — paths and owned schemas.
+paths:
+  /merchant/media/upload:
+    post:
+      tags:
+      - Merchant - Media
+      operationId: uploadMedia
+      summary: Upload a media file to the library
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                folder:
+                  type: string
+                  default: general
+                alt:
+                  type: string
+      responses:
+        '201':
+          description: File uploaded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaUploadResponse'
+  /merchant/media:
+    get:
+      tags:
+      - Merchant - Media
+      operationId: listMedia
+      summary: List media assets in the library
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/PageParam
+      - $ref: ./common.yaml#/components/parameters/SizeParam
+      - $ref: ./common.yaml#/components/parameters/SearchParam
+      - name: folder
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: mimeType
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Media list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaListResponse'
+  /merchant/media/{id}:
+    patch:
+      tags:
+      - Merchant - Media
+      operationId: updateMedia
+      summary: Update media asset alt text or folder
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMediaRequest'
+      responses:
+        '200':
+          description: Asset updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/MediaAsset'
+    delete:
+      tags:
+      - Merchant - Media
+      operationId: deleteMedia
+      summary: Delete media asset from storage and library
+      parameters:
+      - $ref: ./common.yaml#/components/parameters/IdPathParam
+      responses:
+        '200':
+          description: Asset deleted
+          content:
+            application/json:
+              schema:
+                $ref: ./common.yaml#/components/schemas/ApiResponse
+components:
+  schemas:
+    UpdateMediaRequest:
+      type: object
+      properties:
+        alt:
+          type: string
+          maxLength: 500
+        folder:
+          type: string
+          maxLength: 255
+    MediaAsset:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        filename:
+          type: string
+        originalUrl:
+          type: string
+        cdnUrl:
+          type: string
+        variants:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'Key-value map of variant name to URL e.g. {thumb: url, medium: url}'
+        sizeBytes:
+          type: integer
+          format: int64
+        mimeType:
+          type: string
+        alt:
+          type: string
+        folder:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    MediaListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/MediaAsset'
+            meta:
+              $ref: ./common.yaml#/components/schemas/PageMeta
+    MediaUploadResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: '#/components/schemas/MediaAsset'
