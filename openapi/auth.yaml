@@ -128,7 +128,6 @@ components:
       required:
       - email
       - password
-      - storeSlug
       properties:
         email:
           type: string
@@ -136,8 +135,6 @@ components:
         password:
           type: string
           minLength: 8
-        storeSlug:
-          type: string
     RefreshTokenRequest:
       type: object
       required:
@@ -156,13 +153,10 @@ components:
       type: object
       required:
       - email
-      - storeSlug
       properties:
         email:
           type: string
           format: email
-        storeSlug:
-          type: string
     ResetPasswordRequest:
       type: object
       required:

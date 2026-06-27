@@ -27,6 +27,10 @@ control:
 
 # ── Application secrets / tokens ──────────────────────────────────────
 app:
+  # Frontend origin allowed by CORS. In dev, localhost:4200 is always allowed.
+  # Set APP_CORS_ORIGIN in prod to the deployed frontend URL.
+  cors:
+    allowed-origin: ${APP_CORS_ORIGIN:}
   # Symmetric key used to decrypt tenant_datasources.db_password_enc. When blank
   # (local dev), the stored value is treated as plaintext. MUST be set in prod.
   tenant:

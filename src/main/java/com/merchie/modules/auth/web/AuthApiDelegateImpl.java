@@ -41,7 +41,7 @@ public class AuthApiDelegateImpl implements AuthApiDelegate {
 
     @Override
     public ResponseEntity<MerchantLoginResponse> merchantLogin(MerchantLoginRequest request) {
-        LoginResult result = authService.login(request.getEmail(), request.getPassword(), request.getStoreSlug());
+        LoginResult result = authService.login(request.getEmail(), request.getPassword());
         MerchantLoginResponseData data = new MerchantLoginResponseData()
                 .accessToken(result.accessToken())
                 .refreshToken(result.refreshToken())
@@ -65,7 +65,7 @@ public class AuthApiDelegateImpl implements AuthApiDelegate {
 
     @Override
     public ResponseEntity<ModelApiResponse> forgotPassword(ForgotPasswordRequest request) {
-        authService.forgotPassword(request.getEmail(), request.getStoreSlug());
+        authService.forgotPassword(request.getEmail());
         return ResponseEntity.ok(ok("If an account exists, a password reset link has been sent"));
     }
 

@@ -31,12 +31,12 @@ public class MerchantAccountRepository {
         this.jdbc = controlJdbcTemplate;
     }
 
-    public Optional<MerchantAccount> findByEmailAndStoreSlug(String email, String storeSlug) {
+    public Optional<MerchantAccount> findByEmail(String email) {
         return jdbc.query("""
                 SELECT id, email, password_hash, full_name, role, store_slug, tenant_id, status
                 FROM merchant_accounts
-                WHERE lower(email) = lower(?) AND store_slug = ?
-                """, MAPPER, email, storeSlug).stream().findFirst();
+                WHERE lower(email) = lower(?)
+                """, MAPPER, email).stream().findFirst();
     }
 
     public Optional<MerchantAccount> findById(UUID id) {

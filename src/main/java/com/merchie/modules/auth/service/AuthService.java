@@ -64,16 +64,15 @@ public class AuthService {
     public record LoginResult(String accessToken, String refreshToken, MerchantAccount account, TenantDescriptor store) {
     }
 
-    public LoginResult login(String email, String rawPassword, String storeSlug) {
-        MerchantAccount account = accounts.findByEmailAndStoreSlug(email, storeSlug)
+    public LoginResult login(String email, String rawPassword) {
+        MerchantAccount account = accounts.findByEmail(email)
                 .orElseThrow(() -> BusinessException.unauthorized("Invalid email or password"));
         if (!passwordEncoder.matches(rawPassword, account.passwordHash())) {
             throw BusinessException.unauthorized("Invalid email or password");
         }
         requireActiveAccount(account);
 
-        // Validates the store exists and is active, and supplies its display info.
-        TenantDescriptor store = tenantRegistry.resolveByStoreSlug(storeSlug);
+        TenantDescriptor store = tenantRegistry.resolveByStoreSlug(account.storeSlug());
 
         String accessToken = jwtService.createAccessToken(toPrincipal(account));
         String refreshToken = jwtService.newOpaqueToken();
@@ -106,14 +105,14 @@ public class AuthService {
      * Starts a password reset if the account exists. Always succeeds silently from
      * the caller's perspective so the endpoint cannot be used to enumerate accounts.
      */
-    public void forgotPassword(String email, String storeSlug) {
-        accounts.findByEmailAndStoreSlug(email, storeSlug).ifPresent(account -> {
+    public void forgotPassword(String email) {
+        accounts.findByEmail(email).ifPresent(account -> {
             String token = jwtService.newOpaqueToken();
             resetTokens.save(token, account.id(), Instant.now().plus(RESET_TOKEN_TTL));
             emailService.send(account.email(), "Reset your password",
                     "We received a request to reset your password. Use this token within one hour to set a "
                             + "new password:\n\n" + token + "\n\nIf you didn't request this, you can ignore this email.");
-            log.debug("Password reset email dispatched for account {} (store {})", account.id(), storeSlug);
+            log.debug("Password reset email dispatched for account {}", account.id());
         });
     }
 

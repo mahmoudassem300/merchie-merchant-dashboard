@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS merchant_accounts (
     status        VARCHAR(32)  NOT NULL DEFAULT 'active',
     created_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),
     updated_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),
-    CONSTRAINT uq_merchant_email_store UNIQUE (email, store_slug)
+    CONSTRAINT uq_merchant_email UNIQUE (email)
 );
 
 CREATE TABLE IF NOT EXISTS refresh_tokens (

@@ -108,6 +108,18 @@ profile/Testcontainers setup so `contextLoads` no longer needs a live `merchie_c
 
 ## 4. Change log
 
+### 2026-06-27 — Email-only login + CORS (frontend pre-wiring)
+- **Motivation:** Angular merchant dashboard frontend requires (a) login with email + password only — no storeSlug — and (b) CORS headers so browser requests are not blocked.
+- **Schema:** `V1__control_schema.sql` — `CONSTRAINT uq_merchant_email_store UNIQUE (email, store_slug)` → `CONSTRAINT uq_merchant_email UNIQUE (email)`. Enforces one-email-one-store so the backend can resolve the store from email alone. **Control DB must be dropped and recreated** (dev only; prod schema is owned by the admin project).
+- **Contract:** `openapi/auth.yaml` — removed `storeSlug` from `MerchantLoginRequest` (required + property) and `ForgotPasswordRequest` (required + property). Response schemas unchanged (`MerchantProfile.storeSlug` still returned).
+- **Repository:** `MerchantAccountRepository.findByEmailAndStoreSlug` → `findByEmail(email)` (single-arg, lower-case match).
+- **Service:** `AuthService.login(email, password, storeSlug)` → `login(email, password)` — resolves storeSlug from the found account; `forgotPassword(email, storeSlug)` → `forgotPassword(email)`.
+- **Delegate:** `AuthApiDelegateImpl` — dropped storeSlug args in `merchantLogin` and `forgotPassword`.
+- **CORS:** `SecurityConfig` — added `corsConfigurationSource()` bean (localhost:4200 always allowed; prod origin via `APP_CORS_ORIGIN` env var / `app.cors.allowed-origin` in yaml); wired into the filter chain with `.cors(...)` before `.csrf(...)`. `application.yaml` — added `app.cors.allowed-origin` property.
+- **Build:** `generate-sources` + `test-compile` clean on JDK 25 (exit 0).
+- **Not verified (runtime):** the new login shape against a live control DB. Drop + recreate `merchie_control`, boot dev profile, smoke-test `POST /api/v1/auth/merchant/login` with `{"email":"owner@demo.test","password":"password123"}` (no storeSlug). Also smoke-test the CORS preflight (OPTIONS with Origin: http://localhost:4200).
+- **NEXT STEP →** Start the Angular merchant dashboard frontend project.
+
 ### 2026-06-23 — Runtime smoke test of the 8 MVP feature modules + infra (dev profile)
 - First **live** run of the tenant query path against `merchant_demo` (prior sessions
   were compile-only). Booted dev profile; tenant Flyway **V1–V8 applied** on first
